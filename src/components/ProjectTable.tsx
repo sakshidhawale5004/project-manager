@@ -72,7 +72,7 @@ export const ProjectTable: React.FC<ProjectTableProps> = ({
     if (teamMembers && teamMembers.length > 0) {
       return teamMembers.map((m) => m.name);
     }
-    return ['Sakshi', 'Aishwarya', 'Suraj', 'Hasina', 'Jorden', 'Saniya', 'Kunal'];
+    return ['Sakshi', 'Aishwarya', 'Suraj', 'Hasina', 'Jorden', 'Sanika', 'Kunal'];
   }, [teamMembers]);
 
   const activeTeamLeadsLower = useMemo(() => {
@@ -176,61 +176,56 @@ export const ProjectTable: React.FC<ProjectTableProps> = ({
   const totalTrackedHours = projects.reduce((acc, p) => acc + (p.loggedHours || 0), 0);
 
   return (
-    <div className="space-y-5">
-      {/* Metrics Row - High legibility, dual day/night mode */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        <div className="bg-white dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-800 rounded-lg p-3.5 shadow-sm transition-colors">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Total Projects</div>
-          <div className="text-xl font-bold font-mono tabular-nums text-neutral-900 dark:text-white mt-1">
+    <div className="space-y-6">
+      {/* Clean Single-Elevation Summary Row */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-[0_1px_3px_rgba(15,23,42,0.03)] grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-6">
+        <div>
+          <div className="text-[12px] text-slate-500 dark:text-slate-400">Total Projects</div>
+          <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
             {totalCount}
           </div>
-          <div className="text-xs text-neutral-500 mt-1">Enterprise registry</div>
         </div>
 
-        <div className="bg-white dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-800 rounded-lg p-3.5 shadow-sm transition-colors">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">In Active Sprints</div>
-          <div className="text-xl font-bold font-mono tabular-nums text-indigo-600 dark:text-indigo-400 mt-1">
+        <div>
+          <div className="text-[12px] text-slate-500 dark:text-slate-400">In Active Sprints</div>
+          <div className="text-2xl font-semibold font-mono tabular-nums text-indigo-600 dark:text-indigo-400 mt-0.5">
             {inProcessCount}
           </div>
-          <div className="text-xs text-neutral-500 mt-1">Ongoing development</div>
         </div>
 
-        <div className="bg-white dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-800 rounded-lg p-3.5 shadow-sm transition-colors">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Client Changes</div>
-          <div className="text-xl font-bold font-mono tabular-nums text-amber-600 dark:text-amber-400 mt-1">
+        <div>
+          <div className="text-[12px] text-slate-500 dark:text-slate-400">Client Changes</div>
+          <div className="text-2xl font-semibold font-mono tabular-nums text-rose-600 dark:text-rose-400 mt-0.5">
             {clientChangeCount}
           </div>
-          <div className="text-xs text-neutral-500 mt-1">Requires immediate review</div>
         </div>
 
-        <div className="bg-white dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-800 rounded-lg p-3.5 shadow-sm transition-colors">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Live In Production</div>
-          <div className="text-xl font-bold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-1">
+        <div>
+          <div className="text-[12px] text-slate-500 dark:text-slate-400">Live in Production</div>
+          <div className="text-2xl font-semibold font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">
             {liveCount}
           </div>
-          <div className="text-xs text-neutral-500 mt-1">Active deployments</div>
         </div>
 
-        <div className="bg-white dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-800 rounded-lg p-3.5 col-span-2 sm:col-span-1 shadow-sm transition-colors">
-          <div className="text-xs text-neutral-500 dark:text-neutral-400 font-medium">Total Team Hours</div>
-          <div className="text-xl font-bold font-mono tabular-nums text-sky-600 dark:text-sky-400 mt-1">
+        <div className="col-span-2 sm:col-span-1">
+          <div className="text-[12px] text-slate-500 dark:text-slate-400">Total Logged Hours</div>
+          <div className="text-2xl font-semibold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">
             {totalTrackedHours.toFixed(1)}h
           </div>
-          <div className="text-xs text-neutral-500 mt-1">Tracked across projects</div>
         </div>
       </div>
 
       {/* Control Strip: Search & Segmented Filters */}
-      <div className="bg-white dark:bg-neutral-800/30 border border-neutral-200 dark:border-neutral-800 rounded-lg p-3.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 shadow-sm transition-colors">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition-colors">
         {/* Search */}
         <div className="relative flex-1 min-w-[240px]">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => handleSearchChange(e.target.value)}
-            placeholder="Search projects, leads, credentials, remarks, tech..."
-            className="w-full bg-neutral-50 dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700/80 rounded-md pl-9 pr-3 py-1.5 text-xs text-neutral-900 dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-indigo-500 transition-colors"
+            placeholder="Search projects, leads, credentials, tech..."
+            className="w-full h-9 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-full pl-9 pr-3 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-400 transition-colors"
           />
           {search && (
             <button
@@ -259,7 +254,7 @@ export const ProjectTable: React.FC<ProjectTableProps> = ({
               <optgroup label="Team Leads">
                 {activeTeamLeads.map((lead) => (
                   <option key={`lead-filter-${lead}`} value={lead}>
-                    {lead} {lead === 'Saniya' || lead === 'Kunal' ? '(Social Media)' : ''}
+                    {lead} {lead === 'Sanika' || lead === 'Kunal' ? '(Social Media)' : ''}
                   </option>
                 ))}
               </optgroup>
@@ -522,7 +517,7 @@ export const ProjectTable: React.FC<ProjectTableProps> = ({
                                     <optgroup label="Reassign to Active Team Lead">
                                       {activeTeamLeads.map((lead) => (
                                         <option key={`row-lead-${project.id}-${lead}`} value={lead}>
-                                          {lead} {lead === 'Saniya' || lead === 'Kunal' ? '(Social Media)' : ''}
+                                          {lead} {lead === 'Sanika' || lead === 'Kunal' ? '(Social Media)' : ''}
                                         </option>
                                       ))}
                                     </optgroup>
@@ -708,7 +703,7 @@ export const ProjectTable: React.FC<ProjectTableProps> = ({
                 type="text"
                 value={customLeadInput}
                 onChange={(e) => setCustomLeadInput(e.target.value)}
-                placeholder="Type lead name (e.g. Saniya, Kunal, Suraj)..."
+                placeholder="Type lead name (e.g. Sanika, Kunal, Suraj)..."
                 className="w-full bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-lg px-3 py-2 text-xs text-neutral-900 dark:text-white focus:outline-none focus:border-[#F05A28]"
                 autoFocus
                 onKeyDown={(e) => {
@@ -736,7 +731,7 @@ export const ProjectTable: React.FC<ProjectTableProps> = ({
                     }}
                     className="px-2.5 py-1 rounded-md text-xs font-medium bg-neutral-100 dark:bg-neutral-800 hover:bg-[#F05A28] hover:text-white border border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 transition-colors cursor-pointer"
                   >
-                    {lead} {lead === 'Saniya' || lead === 'Kunal' ? '(Social)' : ''}
+                    {lead} {lead === 'Sanika' || lead === 'Kunal' ? '(Social)' : ''}
                   </button>
                 ))}
               </div>

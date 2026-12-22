@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Project, RemoteTeamMember, TimeEntry, PrioritizationWeights, ProjectStatus, AuthUser } from './types/project';
+import { Project, RemoteTeamMember, TimeEntry, PrioritizationWeights, ProjectStatus, AuthUser, LeadActivityItem } from './types/project';
 import { INITIAL_PROJECTS, INITIAL_MEMBERS, INITIAL_TIME_ENTRIES } from './data/initialProjects';
 import { DEFAULT_WEIGHTS, autoPrioritizeProjects } from './utils/prioritization';
-import { TopBar, TabKey } from './components/TopBar';
+import { TopBar } from './components/TopBar';
+import { Sidebar, TabKey } from './components/Sidebar';
+import { OverviewDashboard } from './components/OverviewDashboard';
 import { ProjectTable } from './components/ProjectTable';
 import { KanbanBoard } from './components/KanbanBoard';
 import { LeadsView } from './components/LeadsView';
@@ -11,15 +13,39 @@ import { LoginPanel } from './components/LoginPanel';
 import { ProjectDetailModal } from './components/ProjectDetailModal';
 import { ProjectFormModal } from './components/ProjectFormModal';
 import { TimeLogModal } from './components/TimeLogModal';
-import { ActiveLeadsTrackingBar } from './components/ActiveLeadsTrackingBar';
-import { DigitalCoyotesLogo } from './components/DigitalCoyotesLogo';
-import { RotateCcw } from 'lucide-react';
 
-const DEFAULT_VISIBLE_TABS: TabKey[] = ['projects', 'kanban', 'leads', 'hosting'];
+const INITIAL_ACTIVITY_FEED: LeadActivityItem[] = [
+  {
+    id: 'act-init-1',
+    leadName: 'Sanika',
+    type: 'status_change',
+    projectId: 'proj-27',
+    projectName: 'Herbiage',
+    summary: 'moved to In process on',
+    detail: 'Botanical layout & Reels launch schedule finalized for review',
+    timestamp: Date.now() - 1000 * 60 * 18,
+  },
+  {
+    id: 'act-init-2',
+    leadName: 'Kunal',
+    type: 'status_change',
+    projectId: 'proj-12',
+    projectName: 'Atharv Enterprises',
+    summary: 'updated status to In process on',
+    detail: 'Uploaded revised Meta ad creative variants and copy deck',
+    timestamp: Date.now() - 1000 * 60 * 52,
+  },
+];
+
+const normalizeLeadName = (name?: string) => {
+  if (!name) return name || '';
+  return name.toLowerCase().trim() === 'saniya' ? 'Sanika' : name;
+};
 
 export default function App() {
-  // Navigation
-  const [activeTab, setActiveTab] = useState<TabKey>('projects');
+  // Navigation — Default to serene Overview matching reference layout
+  const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
 
   // Real-time Global Search State & Lead Filter Sync
   const [globalSearch, setGlobalSearch] = useState<string>('');
@@ -61,17 +87,17 @@ export default function App() {
       if (saved) {
         const parsed: Project[] = JSON.parse(saved);
         return parsed.map((p) => {
-          let updatedLead = p.projectLead;
-          let updatedSub = p.subLead;
+          let updatedLead = normalizeLeadName(p.projectLead);
+          let updatedSub = normalizeLeadName(p.subLead);
           if (p.id === 'proj-3' && p.projectLead && p.projectLead.toLowerCase() === 'kunal') {
             updatedLead = 'Suraj';
           }
           if (p.id === 'proj-12') {
             updatedLead = 'Kunal';
-            updatedSub = 'Saniya';
+            updatedSub = 'Sanika';
           }
           if (p.id === 'proj-27') {
-            updatedLead = 'Saniya';
+            updatedLead = 'Sanika';
             updatedSub = 'Kunal';
           }
           if (p.subLead && p.subLead.toLowerCase() === 'rasika') {
@@ -110,11 +136,12 @@ export default function App() {
             });
           });
 
-          // Merge any saved operational status/timer seconds from existing localStorage
+          // Merge any saved operational status/timer seconds from existing localStorage (migrating Saniya -> Sanika)
           parsed.forEach((m) => {
             if (!m || !m.name) return;
-            const nameKey = m.name.toLowerCase().trim();
-            if (nameKey === 'rasika') return; // Rasika removed per request
+            const rawKey = m.name.toLowerCase().trim();
+            if (rawKey === 'rasika') return;
+            const nameKey = rawKey === 'saniya' ? 'sanika' : rawKey;
 
             if (canonicalMap.has(nameKey)) {
               const canon = canonicalMap.get(nameKey)!;
@@ -149,11 +176,38 @@ export default function App() {
   const [timeEntries, setTimeEntries] = useState<TimeEntry[]>(() => {
     try {
       const saved = localStorage.getItem('nexus_time_entries');
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed: TimeEntry[] = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map((e) => ({
+            ...e,
+            member: normalizeLeadName(e.member),
+          }));
+        }
+      }
     } catch (e) {
       console.error(e);
     }
     return INITIAL_TIME_ENTRIES;
+  });
+
+  // Recent Activity Feed (persisted for Sanika & Kunal status changes and time logs)
+  const [activityFeed, setActivityFeed] = useState<LeadActivityItem[]>(() => {
+    try {
+      const saved = localStorage.getItem('dc_activity_feed');
+      if (saved) {
+        const parsed: LeadActivityItem[] = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((a) => ({
+            ...a,
+            leadName: normalizeLeadName(a.leadName),
+          }));
+        }
+      }
+    } catch (e) {
+      console.error(e);
+    }
+    return INITIAL_ACTIVITY_FEED;
   });
 
   const [weights, setWeights] = useState<PrioritizationWeights>(() => {
@@ -189,14 +243,14 @@ export default function App() {
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false);
   const [isLogTimeOpen, setIsLogTimeOpen] = useState(false);
 
-  // Theme state: Day mode (false) or Night mode (true)
+  // Theme state: Light mode (false) by default matching reference layout
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       const saved = localStorage.getItem('dc_theme');
       if (saved) return saved === 'dark';
-      return true; // Night mode by default
+      return false;
     } catch {
-      return true;
+      return false;
     }
   });
 
@@ -217,27 +271,8 @@ export default function App() {
     setIsDark((prev) => !prev);
   };
 
-  // Visible Tabs State (Default: Projects Ledger, Sprint Board, Hosting & Backups; Prioritization Engine & Remote Time Logs removed per request)
-  const [visibleTabs, setVisibleTabs] = useState<TabKey[]>(() => {
-    try {
-      const saved = localStorage.getItem('dc_visible_tabs');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const valid = parsed.filter(
-            (t: string) => t === 'projects' || t === 'kanban' || t === 'leads' || t === 'hosting'
-          ) as TabKey[];
-          if (!valid.includes('leads')) {
-            valid.push('leads');
-          }
-          if (valid.length > 0) return valid;
-        }
-      }
-    } catch (e) {
-      console.error(e);
-    }
-    return DEFAULT_VISIBLE_TABS;
-  });
+  // Visible Tabs State (kept clean in sidebar)
+  const [visibleTabs, setVisibleTabs] = useState<TabKey[]>(['overview', 'projects', 'kanban', 'leads', 'hosting']);
 
   // Calculate real-time global matching projects count
   const matchingProjectsCount = useMemo(() => {
@@ -254,30 +289,20 @@ export default function App() {
   }, [projects, globalSearch]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('dc_visible_tabs', JSON.stringify(visibleTabs));
-    } catch (e) {
-      console.error(e);
-    }
-    if (!visibleTabs.includes(activeTab)) {
-      setActiveTab(visibleTabs[0] || 'projects');
-    }
-  }, [visibleTabs, activeTab]);
+    localStorage.setItem('dc_activity_feed', JSON.stringify(activityFeed));
+  }, [activityFeed]);
 
-  const handleToggleTabVisibility = (tab: TabKey) => {
-    setVisibleTabs((prev) => {
-      if (prev.includes(tab)) {
-        if (prev.length <= 1) return prev;
-        return prev.filter((t) => t !== tab);
-      } else {
-        return [...prev, tab];
-      }
-    });
-  };
-
-  const handleResetTabs = () => {
-    setVisibleTabs(DEFAULT_VISIBLE_TABS);
-    setActiveTab('projects');
+  // Helper to append a lead activity event
+  const pushActivity = (event: Omit<LeadActivityItem, 'id' | 'timestamp'>) => {
+    setActivityFeed((prev) => [
+      {
+        ...event,
+        leadName: normalizeLeadName(event.leadName),
+        id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: Date.now(),
+      },
+      ...prev,
+    ].slice(0, 40));
   };
 
   // Sync to localStorage
@@ -458,6 +483,18 @@ export default function App() {
             : p
         )
       );
+
+      const mins = Math.max(1, Math.round(duration / 60));
+      const hrs = Math.floor(mins / 60);
+      const remM = mins % 60;
+      pushActivity({
+        leadName,
+        type: 'time_entry',
+        projectId: targetProject.id,
+        projectName: targetProject.name,
+        summary: `logged ${hrs > 0 ? `${hrs}h ` : ''}${remM}m on`,
+        detail: `Completed live tracking session`,
+      });
     }
 
     setMembers((prev) =>
@@ -632,6 +669,18 @@ export default function App() {
           : m
       )
     );
+
+    const mins = Math.round(entryData.durationSeconds / 60);
+    const hrs = Math.floor(mins / 60);
+    const remM = mins % 60;
+    pushActivity({
+      leadName: entryData.member,
+      type: 'time_entry',
+      projectId: entryData.projectId,
+      projectName: entryData.projectName,
+      summary: `logged ${hrs > 0 ? `${hrs}h ` : ''}${remM}m on`,
+      detail: entryData.description,
+    });
   };
 
   const handleDeleteTimeEntry = (id: string) => {
@@ -645,24 +694,46 @@ export default function App() {
 
   // Status updates from Kanban
   const handleUpdateStatus = (projectId: string, newStatus: ProjectStatus) => {
+    const target = projects.find((p) => p.id === projectId);
     setProjects((prev) => {
       const updated = prev.map((p) => (p.id === projectId ? { ...p, status: newStatus } : p));
       return autoPrioritizeProjects(updated, weights);
     });
+    if (target) {
+      pushActivity({
+        leadName: target.projectLead,
+        type: 'status_change',
+        projectId: target.id,
+        projectName: target.name,
+        summary: `moved status to ${newStatus} on`,
+        detail: `Changed from ${target.status} to ${newStatus}`,
+      });
+    }
   };
 
   // Reassign project lead
   const handleUpdateProjectLead = (projectId: string, newLead: string) => {
+    const target = projects.find((p) => p.id === projectId);
     setProjects((prev) => {
       const updated = prev.map((p) => (p.id === projectId ? { ...p, projectLead: newLead } : p));
       return autoPrioritizeProjects(updated, weights);
     });
+    if (target) {
+      pushActivity({
+        leadName: newLead,
+        type: 'assignment',
+        projectId: target.id,
+        projectName: target.name,
+        summary: 'was assigned as lead for',
+        detail: `Reassigned from ${target.projectLead || 'Unassigned'}`,
+      });
+    }
   };
 
   // Direct Quick Assign new project to a lead (1-Click)
   const handleQuickAssignNewProject = (leadName: string, templateData?: Partial<Project>) => {
     const newSrNo = projects.length > 0 ? Math.max(...projects.map((p) => p.srNo)) + 1 : 1;
-    const isSocial = leadName.toLowerCase() === 'saniya' || leadName.toLowerCase() === 'kunal';
+    const isSocial = leadName.toLowerCase() === 'sanika' || leadName.toLowerCase() === 'kunal';
     const newProject: Project = {
       id: `proj-${Date.now()}`,
       srNo: newSrNo,
@@ -671,10 +742,10 @@ export default function App() {
       subLead:
         templateData?.subLead !== undefined
           ? templateData.subLead
-          : leadName.toLowerCase() === 'saniya'
+          : leadName.toLowerCase() === 'sanika'
           ? 'Kunal'
           : leadName.toLowerCase() === 'kunal'
-          ? 'Saniya'
+          ? 'Sanika'
           : '',
       liveUrl: templateData?.liveUrl || '',
       startDate: templateData?.startDate || new Date().toISOString().split('T')[0],
@@ -696,6 +767,14 @@ export default function App() {
       clientUrgencyFlag: false,
     };
     setProjects((prev) => autoPrioritizeProjects([newProject, ...prev], weights));
+    pushActivity({
+      leadName,
+      type: 'assignment',
+      projectId: newProject.id,
+      projectName: newProject.name,
+      summary: 'started new campaign',
+      detail: `${newProject.technology} · Status: ${newProject.status}`,
+    });
   };
 
   // Save new / edited project
@@ -816,6 +895,15 @@ export default function App() {
     document.body.removeChild(link);
   };
 
+  const urgentChangesCount = useMemo(
+    () => projects.filter((p) => p.status === 'Changes from Client').length,
+    [projects]
+  );
+  const trackingLeadsCount = useMemo(
+    () => members.filter((m) => m.status === 'tracking').length,
+    [members]
+  );
+
   // Render Login Panel if user is not authenticated
   if (!currentUser) {
     return (
@@ -829,128 +917,132 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen transition-colors duration-200 ${isDark ? 'dark bg-neutral-950 text-neutral-100' : 'bg-neutral-100/60 text-neutral-900'} flex flex-col font-sans selection:bg-[#F05A28]/25 selection:text-[#F05A28]`}>
-      {/* Universal TopBar Contract */}
-      <TopBar
+    <div
+      className={`min-h-screen transition-colors duration-200 ${
+        isDark ? 'dark bg-slate-950 text-slate-100' : 'bg-[#F6F8FB] text-slate-900'
+      } flex font-sans selection:bg-indigo-500/20 selection:text-indigo-700`}
+    >
+      {/* Left Navigation Sidebar */}
+      <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
-        visibleTabs={visibleTabs}
-        onToggleTabVisibility={handleToggleTabVisibility}
-        onResetTabs={handleResetTabs}
-        onOpenNewProject={() => {
-          setEditProject(null);
-          setIsNewProjectOpen(true);
-        }}
-        searchQuery={globalSearch}
-        onSearchChange={setGlobalSearch}
-        matchingProjectsCount={matchingProjectsCount}
-        currentUser={currentUser}
-        onLogout={handleLogout}
+        urgentChangesCount={urgentChangesCount}
+        trackingLeadsCount={trackingLeadsCount}
+        isOpenMobile={isMobileMenuOpen}
+        onCloseMobile={() => setIsMobileMenuOpen(false)}
+        onOpenLogTime={() => setIsLogTimeOpen(true)}
+        onExportCSV={handleExportCSV}
         isDark={isDark}
         onToggleTheme={handleToggleTheme}
+        onResetData={handleResetData}
+        onLogout={handleLogout}
       />
 
-      {/* Active Team Leads Live Tracking Bar (Persistent Across Workspace) */}
-      <ActiveLeadsTrackingBar
-        members={members}
-        projects={projects}
-        activeTimer={activeTimer}
-        onTogglePrimaryTimer={handleToggleTimer}
-        onStopAndLogPrimaryTimer={handleStopAndLogTimer}
-        onStartTrackingLead={handleStartTrackingLead}
-        onStopTrackingLead={handleStopTrackingLead}
-        onTrackAllActiveLeads={handleTrackAllActiveLeads}
-        onPauseAllActiveLeads={handlePauseAllActiveLeads}
-        onOpenManualTimeLog={() => setIsLogTimeOpen(true)}
-        onSwitchPrimaryTimerLead={handleSwitchPrimaryTimerLead}
-      />
+      {/* Right Content Column */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Minimal Airy Header Bar */}
+        <TopBar
+          activeTab={activeTab}
+          onOpenMobileMenu={() => setIsMobileMenuOpen(true)}
+          searchQuery={globalSearch}
+          onSearchChange={setGlobalSearch}
+          matchingProjectsCount={matchingProjectsCount}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+          onOpenNewProject={() => {
+            setEditProject(null);
+            setIsNewProjectOpen(true);
+          }}
+          members={members}
+          activeTimer={activeTimer}
+          onTogglePrimaryTimer={handleToggleTimer}
+          onStopAndLogPrimaryTimer={handleStopAndLogTimer}
+          onStartTrackingLead={handleStartTrackingLead}
+          onStopTrackingLead={handleStopTrackingLead}
+          onTrackAllActiveLeads={handleTrackAllActiveLeads}
+          onPauseAllActiveLeads={handlePauseAllActiveLeads}
+          onSwitchPrimaryTimerLead={handleSwitchPrimaryTimerLead}
+        />
 
-      {/* Main Workspace Canvas */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {visibleTabs.includes('projects') && activeTab === 'projects' && (
-          <ProjectTable
-            projects={projects}
-            teamMembers={members}
-            globalSearch={globalSearch}
-            onSearchChange={setGlobalSearch}
-            initialLeadFilter={ledgerLeadFilter}
-            onSelectProject={(p) => setDetailProject(p)}
-            onEditProject={(p) => {
-              setEditProject(p);
-              setIsNewProjectOpen(true);
-            }}
-            onUpdateLead={handleUpdateProjectLead}
-            onStartTimer={handleStartTimerForProject}
-            onExportCSV={handleExportCSV}
-          />
-        )}
+        {/* Spacious Main Canvas */}
+        <main className="flex-1 max-w-[1360px] w-full mx-auto px-5 sm:px-8 py-6 lg:py-8">
+          {activeTab === 'overview' && (
+            <OverviewDashboard
+              projects={projects}
+              members={members}
+              globalSearch={globalSearch}
+              onSelectProject={(p) => setDetailProject(p)}
+              onOpenNewProject={() => {
+                setEditProject(null);
+                setIsNewProjectOpen(true);
+              }}
+              onOpenLedger={(leadName) => {
+                if (leadName) setLedgerLeadFilter(leadName);
+                else setLedgerLeadFilter('All');
+                setActiveTab('projects');
+              }}
+              onStartTimer={handleStartTimerForProject}
+            />
+          )}
 
-        {visibleTabs.includes('kanban') && activeTab === 'kanban' && (
-          <KanbanBoard
-            projects={projects}
-            teamMembers={members}
-            globalSearch={globalSearch}
-            onClearSearch={() => setGlobalSearch('')}
-            onSelectProject={(p) => setDetailProject(p)}
-            onUpdateStatus={handleUpdateStatus}
-            onStartTimer={handleStartTimerForProject}
-          />
-        )}
+          {activeTab === 'projects' && (
+            <ProjectTable
+              projects={projects}
+              teamMembers={members}
+              globalSearch={globalSearch}
+              onSearchChange={setGlobalSearch}
+              initialLeadFilter={ledgerLeadFilter}
+              onSelectProject={(p) => setDetailProject(p)}
+              onEditProject={(p) => {
+                setEditProject(p);
+                setIsNewProjectOpen(true);
+              }}
+              onUpdateLead={handleUpdateProjectLead}
+              onStartTimer={handleStartTimerForProject}
+              onExportCSV={handleExportCSV}
+            />
+          )}
 
-        {visibleTabs.includes('leads') && activeTab === 'leads' && (
-          <LeadsView
-            members={members}
-            projects={projects}
-            currentUser={currentUser}
-            activeTimer={activeTimer}
-            onSelectProject={(p) => setDetailProject(p)}
-            onFilterByLeadInLedger={(leadName) => {
-              setLedgerLeadFilter(leadName);
-              setActiveTab('projects');
-            }}
-            onQuickAssignNewProject={handleQuickAssignNewProject}
-            onReassignProjectLead={handleUpdateProjectLead}
-            onStartTrackingLead={handleStartTrackingLead}
-            onStopTrackingLead={handleStopTrackingLead}
-            onTrackAllActiveLeads={handleTrackAllActiveLeads}
-            onPauseAllActiveLeads={handlePauseAllActiveLeads}
-            onUpdateLeadCurrentProject={handleUpdateLeadCurrentProject}
-          />
-        )}
+          {activeTab === 'kanban' && (
+            <KanbanBoard
+              projects={projects}
+              teamMembers={members}
+              globalSearch={globalSearch}
+              onClearSearch={() => setGlobalSearch('')}
+              onSelectProject={(p) => setDetailProject(p)}
+              onUpdateStatus={handleUpdateStatus}
+              onStartTimer={handleStartTimerForProject}
+            />
+          )}
 
-        {visibleTabs.includes('hosting') && activeTab === 'hosting' && (
-          <HostingVault projects={projects} />
-        )}
-      </main>
+          {activeTab === 'leads' && (
+            <LeadsView
+              members={members}
+              projects={projects}
+              timeEntries={timeEntries}
+              activityFeed={activityFeed}
+              currentUser={currentUser}
+              activeTimer={activeTimer}
+              onSelectProject={(p) => setDetailProject(p)}
+              onFilterByLeadInLedger={(leadName) => {
+                setLedgerLeadFilter(leadName);
+                setActiveTab('projects');
+              }}
+              onQuickAssignNewProject={handleQuickAssignNewProject}
+              onReassignProjectLead={handleUpdateProjectLead}
+              onStartTrackingLead={handleStartTrackingLead}
+              onStopTrackingLead={handleStopTrackingLead}
+              onTrackAllActiveLeads={handleTrackAllActiveLeads}
+              onPauseAllActiveLeads={handlePauseAllActiveLeads}
+              onUpdateLeadCurrentProject={handleUpdateLeadCurrentProject}
+            />
+          )}
 
-      {/* Quiet Footer */}
-      <footer className="border-t border-neutral-200 dark:border-neutral-900 bg-white dark:bg-neutral-950 py-5 text-xs text-neutral-600 dark:text-neutral-400 transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <DigitalCoyotesLogo className="w-5 h-5 text-[#F05A28] shrink-0" />
-            <span className="font-semibold text-neutral-800 dark:text-neutral-200">Digital Coyotes Project Manager</span>
-            <span>·</span>
-            <span>71 Projects Live Synced</span>
-            <span>·</span>
-            <span>Remote Team Coordination System</span>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <button
-              onClick={handleResetData}
-              className="text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200 transition-colors flex items-center gap-1 cursor-pointer"
-              title="Reset data back to initial seed"
-            >
-              <RotateCcw className="w-3 h-3" />
-              Reset Initial Seed
-            </button>
-            <span>·</span>
-            <span className="font-mono text-[11px] tabular-nums">
-              Session Active
-            </span>
-          </div>
-        </div>
-      </footer>
+          {activeTab === 'hosting' && (
+            <HostingVault projects={projects} />
+          )}
+        </main>
+      </div>
 
       {/* Modals */}
       <ProjectDetailModal

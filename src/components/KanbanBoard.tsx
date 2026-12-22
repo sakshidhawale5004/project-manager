@@ -65,13 +65,13 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   }, [projects, selectedLead, globalSearch]);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Board Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-neutral-900/60 border border-neutral-200 dark:border-neutral-800 rounded-lg p-3.5 shadow-sm transition-colors">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition-colors">
         <div>
-          <h3 className="text-sm font-semibold text-neutral-900 dark:text-white">Remote Sprint Pipeline</h3>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Real-time status tracking across remote agency workflows.
+          <h3 className="text-[16px] font-semibold text-slate-900 dark:text-white">Remote Sprint Pipeline</h3>
+          <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-0.5">
+            Track delivery stages and move projects across columns.
           </p>
         </div>
 

@@ -75,3 +75,14 @@ export interface AuthUser {
   email: string;
   avatarBg: string;
 }
+
+export interface LeadActivityItem {
+  id: string;
+  leadName: string;
+  type: 'status_change' | 'time_entry' | 'assignment' | 'tracking_started';
+  projectId: string;
+  projectName: string;
+  summary: string;
+  detail?: string;
+  timestamp: number;
+}

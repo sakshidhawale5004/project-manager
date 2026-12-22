@@ -51,27 +51,27 @@ export const HostingVault: React.FC<HostingVaultProps> = ({ projects }) => {
   return (
     <div className="space-y-6">
       {/* Vault Header Banner */}
-      <div className="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm transition-colors">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition-colors">
         <div>
           <div className="flex items-center gap-2">
             <Shield className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-            <h2 className="text-base font-bold font-display text-neutral-900 dark:text-white">
+            <h2 className="text-[17px] font-semibold text-slate-900 dark:text-white">
               Cloud Hosting & Backup Repository
             </h2>
           </div>
-          <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1 max-w-2xl">
-            Centralized registry of client cPanel logins, Hostinger accounts, database keys, and offsite Mega.nz cloud snapshot backups across all agency web deployments.
+          <p className="text-[13px] text-slate-500 dark:text-slate-400 mt-1 max-w-2xl">
+            Centralized registry of client hosting logins, accounts, and cloud backup snapshots.
           </p>
         </div>
 
         <div className="relative min-w-[260px]">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-neutral-500" />
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search servers, emails, logins..."
-            className="w-full bg-neutral-50 dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-md pl-9 pr-3 py-1.5 text-xs text-neutral-900 dark:text-white placeholder-neutral-400 dark:placeholder-neutral-500 focus:outline-none focus:border-indigo-500 transition-colors"
+            className="w-full h-10 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-full pl-10 pr-4 text-[13px] text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-indigo-400 transition-colors"
           />
         </div>
       </div>

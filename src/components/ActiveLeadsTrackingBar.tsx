@@ -251,7 +251,7 @@ export const ActiveLeadsTrackingBar: React.FC<ActiveLeadsTrackingBarProps> = ({
                   >
                     <div className="flex items-center gap-1">
                       <span className="font-semibold text-[11px] text-white">{member.name}</span>
-                      {member.name.toLowerCase() === 'saniya' && (
+                      {member.name.toLowerCase() === 'sanika' && (
                         <span className="text-[9px] px-1 rounded bg-fuchsia-950 text-fuchsia-300 border border-fuchsia-800 font-mono">
                           Social
                         </span>
